@@ -1,0 +1,96 @@
+# Problem: Painting the Barn (USACO 2019 Feb Gold P3)
+# Link: https://usaco.org/index.php?page=viewproblem2&cpid=923
+# Summary: Paint up to two disjoint rectangles on a 200x200 barn to maximize the total area covered by exactly K coats of paint.
+# Trick: Reconstruct coats via 2D difference array + prefix sums, map cells to +1 (K-1 coats), -1 (K coats), or 0, then use 2D Kadane's with prefix/suffix splits across vertical and transposed horizontal cuts.
+
+import sys
+
+sys.stdin = open("paintbarn.in", "r")
+sys.stdout = open("paintbarn.out", "w")
+input = sys.stdin.readline
+
+n,k = map(int,input().split())
+
+ar = [[0 for _ in range(200+2)] for _ in range(200+2)]
+arT = [[0 for _ in range(202)] for _ in range(202)]
+
+for _ in range(n):
+    x1,y1,x2,y2 = map(int,input().split())
+    x1+=1
+    y1+=1
+    x2+=1
+    y2+=1
+    ar[x1][y1] += 1
+    ar[x2][y2] += 1
+    ar[x1][y2] += -1
+    ar[x2][y1] += -1
+
+ans = 0
+for i in range(1,201):
+    for j in range(1,201):
+        ar[i][j] += (ar[i-1][j] + ar[i][j-1] - ar[i-1][j-1])
+        if ar[i][j]==k:
+            ans+=1
+
+for i in range(1,201):
+    for j in range(1,201):
+        if ar[i][j]==k:
+            ar[i][j]=-1
+            arT[j][i] = -1
+        elif ar[i][j]==k-1:
+            ar[i][j]=1
+            arT[j][i] = 1
+        else:
+            ar[i][j] = 0
+
+
+
+def helper(ar,N):
+    #N = 201, first row & col = 0
+    pre = [[0]*N for _ in range(N)]
+    for r in range(1,N):
+        for c in range(1,N):
+            pre[r][c] = pre[r-1][c]+ar[r][c]
+    #now we have 'prefix sum for colns'
+
+    best_left = [0]*N
+    best_right = [0]*N
+
+    for r1 in range(1,N):
+        p1 = pre[r1-1]
+        for r2 in range(r1,N):
+            p2 = pre[r2]
+
+            #1D Kadane
+            curr = 0
+            for c in range(1,N):
+                curr+=p2[c]-p1[c]
+                if curr<0:
+                    curr = 0
+                elif curr>best_left[c]:
+                    best_left[c] = curr
+
+            curr = 0
+            for c in range(N-1,0,-1):
+                curr+=p2[c]-p1[c]
+                if curr<0:
+                    curr=0
+                elif best_right[c]<curr:
+                    best_right[c] = curr
+
+    for c in range(2,N):
+        if best_left[c-1]>best_left[c]:
+            best_left[c] = best_left[c-1]
+    for c in range(N-2,0,-1):
+        if best_right[c+1]>best_right[c]:
+            best_right[c] = best_right[c+1]
+
+    best = best_left[N-1]
+    for c in range(1,N-1):
+        best = max(best,best_left[c]+best_right[c+1])
+    return best
+
+extra = max(helper(ar,201),helper(arT,201))
+
+print(ans+extra)
+
