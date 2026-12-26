@@ -1,0 +1,39 @@
+# Problem: Angry Cows (USACO 2016 January Silver P1)
+# Link: https://usaco.org/index.php?page=viewproblem2&cpid=594
+# Summary: Given N hay bale positions and K cows, find the minimum blast radius R so that K cows can detonate all hay bales (each covering [x, x + 2R]).
+# Trick: Binary search on the answer R; check feasibility greedily in O(N) by sorting bales and launching each cow at pos + R to cover up to pos + 2R.
+
+import sys
+
+sys.stdin = open("angry.in", "r")
+sys.stdout = open("angry.out", "w")
+input = sys.stdin.readline
+
+n,k = map(int,input().split())
+a = []
+for _ in range(n):
+    x = int(input())
+    a.append(x)
+a.sort()
+
+lo = -1
+hi = a[-1]-a[0]
+
+while(hi>lo+1):
+    mid = (lo+hi)//2
+    last = n-1
+    flag = 0
+    for it in range(k):
+        val = a[last]-2*mid
+        while(last>=0 and a[last]>=val):
+            last-=1
+        if last<0:
+            flag = 1
+            break
+    if flag:
+        hi = mid
+    else:
+        lo = mid
+
+print(hi)
+
